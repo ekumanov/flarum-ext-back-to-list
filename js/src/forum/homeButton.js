@@ -13,7 +13,9 @@ function isNeeded() {
   const { history } = app;
   const basePath = app.forum.attribute('basePath');
 
-  if (isHome(m.route.get() || '/', basePath)) return false;
+  // The address changes at once, the page a moment later. On the way home the
+  // history is already shorter, so without checking both the button would flash up.
+  if ([m.route.get() || '/', location.pathname + location.search].some((url) => isHome(url, basePath))) return false;
   if (history.canGoBack()) return !isHome(history.backUrl(), basePath);
 
   // No ‹ yet: it comes once the page has loaded, and leads to where the reader
