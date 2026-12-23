@@ -101,4 +101,22 @@ export default function installOwnReplies() {
   extend(DiscussionListState.prototype, 'addDiscussion', function () {
     if (this === app.discussions && byActivity(this)) sortMoved(this);
   });
+
+  // "Load more" counts from the top on the server. A discussion moved up from
+  // below what is loaded has pushed the rest down by one there, so the next
+  // page starts with one that is already in the list. The same goes for those
+  // realtime moves up. Only when adding to loaded pages: a reload starts from
+  // none, and core sorts out the moved discussions itself after that.
+  override(DiscussionListState.prototype, 'parseResults', function (original, page, results) {
+    if (this === app.discussions && this.pages.length) {
+      const listed = new Set(this.getPages().flatMap(({ items }) => items.map((discussion) => discussion.id())));
+
+      // In place: the results carry the payload with the next page's link.
+      for (let i = results.length - 1; i >= 0; i--) {
+        if (listed.has(results[i].id())) results.splice(i, 1);
+      }
+    }
+
+    return original(page, results);
+  });
 }
